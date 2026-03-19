@@ -1,0 +1,1280 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>影廊 · Gallery</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@300;400;600&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0b;
+    --surface: #111113;
+    --surface2: #1a1a1e;
+    --border: #2a2a30;
+    --border-light: #3a3a42;
+    --text: #e8e6e0;
+    --text-muted: #7a7870;
+    --text-dim: #4a4845;
+    --gold: #c9a84c;
+    --gold-light: #e8c97a;
+    --gold-dim: #6b5520;
+    --red: #c94c4c;
+    --green: #4ca87a;
+    --radius: 4px;
+    --radius-lg: 12px;
+  }
+
+- { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+background: var(–bg);
+color: var(–text);
+font-family: ‘Noto Serif SC’, serif;
+min-height: 100vh;
+overflow-x: hidden;
+}
+
+/* –– NOISE OVERLAY –– */
+body::before {
+content: ‘’;
+position: fixed;
+inset: 0;
+background-image: url(“data:image/svg+xml,%3Csvg viewBox=‘0 0 256 256’ xmlns=‘http://www.w3.org/2000/svg’%3E%3Cfilter id=‘noise’%3E%3CfeTurbulence type=‘fractalNoise’ baseFrequency=‘0.9’ numOctaves=‘4’ stitchTiles=‘stitch’/%3E%3C/filter%3E%3Crect width=‘100%25’ height=‘100%25’ filter=‘url(%23noise)’ opacity=‘0.04’/%3E%3C/svg%3E”);
+pointer-events: none;
+z-index: 9999;
+opacity: 0.4;
+}
+
+/* –– SCROLLBAR –– */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: var(–bg); }
+::-webkit-scrollbar-thumb { background: var(–gold-dim); border-radius: 2px; }
+
+/* –– PAGES –– */
+.page { display: none; min-height: 100vh; }
+.page.active { display: block; }
+
+/* –– AUTH PAGE –– */
+#auth-page {
+display: none;
+align-items: center;
+justify-content: center;
+min-height: 100vh;
+padding: 2rem;
+position: relative;
+}
+#auth-page.active { display: flex; }
+
+#auth-page::before {
+content: ‘’;
+position: fixed;
+inset: 0;
+background:
+radial-gradient(ellipse 60% 50% at 20% 80%, rgba(201,168,76,0.06) 0%, transparent 60%),
+radial-gradient(ellipse 50% 60% at 80% 20%, rgba(201,168,76,0.04) 0%, transparent 60%);
+pointer-events: none;
+}
+
+.auth-card {
+background: var(–surface);
+border: 1px solid var(–border);
+border-radius: var(–radius-lg);
+padding: 3rem;
+width: 100%;
+max-width: 420px;
+position: relative;
+animation: slideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.auth-card::before {
+content: ‘’;
+position: absolute;
+top: 0; left: 20%; right: 20%;
+height: 1px;
+background: linear-gradient(90deg, transparent, var(–gold), transparent);
+}
+
+@keyframes slideUp {
+from { opacity: 0; transform: translateY(24px); }
+to { opacity: 1; transform: translateY(0); }
+}
+
+.auth-logo {
+text-align: center;
+margin-bottom: 2.5rem;
+}
+
+.auth-logo h1 {
+font-family: ‘Playfair Display’, serif;
+font-size: 2rem;
+color: var(–gold);
+letter-spacing: 0.05em;
+}
+
+.auth-logo p {
+color: var(–text-muted);
+font-size: 0.75rem;
+letter-spacing: 0.2em;
+text-transform: uppercase;
+margin-top: 0.3rem;
+font-family: ‘Space Mono’, monospace;
+}
+
+.auth-tabs {
+display: flex;
+gap: 0;
+margin-bottom: 2rem;
+border: 1px solid var(–border);
+border-radius: var(–radius);
+overflow: hidden;
+}
+
+.auth-tab {
+flex: 1;
+padding: 0.65rem;
+background: transparent;
+border: none;
+color: var(–text-muted);
+cursor: pointer;
+font-family: ‘Space Mono’, monospace;
+font-size: 0.75rem;
+letter-spacing: 0.1em;
+transition: all 0.2s;
+}
+
+.auth-tab.active {
+background: var(–gold);
+color: var(–bg);
+font-weight: 700;
+}
+
+.form-group { margin-bottom: 1.25rem; }
+
+.form-label {
+display: block;
+font-size: 0.7rem;
+letter-spacing: 0.15em;
+text-transform: uppercase;
+color: var(–text-muted);
+margin-bottom: 0.5rem;
+font-family: ‘Space Mono’, monospace;
+}
+
+.form-input {
+width: 100%;
+background: var(–surface2);
+border: 1px solid var(–border);
+border-radius: var(–radius);
+padding: 0.75rem 1rem;
+color: var(–text);
+font-family: ‘Noto Serif SC’, serif;
+font-size: 0.9rem;
+transition: border-color 0.2s, box-shadow 0.2s;
+outline: none;
+}
+
+.form-input:focus {
+border-color: var(–gold-dim);
+box-shadow: 0 0 0 3px rgba(201,168,76,0.1);
+}
+
+.form-input::placeholder { color: var(–text-dim); }
+
+.btn {
+display: inline-flex;
+align-items: center;
+justify-content: center;
+gap: 0.5rem;
+padding: 0.75rem 1.5rem;
+border: none;
+border-radius: var(–radius);
+cursor: pointer;
+font-family: ‘Space Mono’, monospace;
+font-size: 0.8rem;
+letter-spacing: 0.08em;
+transition: all 0.2s;
+text-decoration: none;
+}
+
+.btn-primary {
+background: var(–gold);
+color: var(–bg);
+font-weight: 700;
+width: 100%;
+padding: 0.85rem;
+}
+
+.btn-primary:hover {
+background: var(–gold-light);
+transform: translateY(-1px);
+box-shadow: 0 8px 24px rgba(201,168,76,0.2);
+}
+
+.btn-ghost {
+background: transparent;
+border: 1px solid var(–border);
+color: var(–text-muted);
+}
+
+.btn-ghost:hover { border-color: var(–gold-dim); color: var(–gold); }
+
+.btn-danger {
+background: rgba(201,76,76,0.15);
+border: 1px solid rgba(201,76,76,0.3);
+color: var(–red);
+}
+
+.btn-danger:hover { background: rgba(201,76,76,0.25); }
+
+.alert {
+padding: 0.75rem 1rem;
+border-radius: var(–radius);
+font-size: 0.82rem;
+margin-bottom: 1rem;
+font-family: ‘Space Mono’, monospace;
+}
+
+.alert-error { background: rgba(201,76,76,0.1); border: 1px solid rgba(201,76,76,0.3); color: #e87a7a; }
+.alert-success { background: rgba(76,168,122,0.1); border: 1px solid rgba(76,168,122,0.3); color: #7ae8b0; }
+
+/* –– GALLERY PAGE –– */
+#gallery-page { display: none; flex-direction: column; }
+#gallery-page.active { display: flex; }
+
+/* –– HEADER –– */
+.header {
+position: sticky;
+top: 0;
+z-index: 100;
+background: rgba(10,10,11,0.9);
+backdrop-filter: blur(20px);
+border-bottom: 1px solid var(–border);
+padding: 0 2rem;
+height: 64px;
+display: flex;
+align-items: center;
+justify-content: space-between;
+}
+
+.header-logo {
+font-family: ‘Playfair Display’, serif;
+font-size: 1.4rem;
+color: var(–gold);
+letter-spacing: 0.05em;
+}
+
+.header-logo span {
+font-style: italic;
+color: var(–text-muted);
+font-size: 0.85rem;
+margin-left: 0.5rem;
+}
+
+.header-right {
+display: flex;
+align-items: center;
+gap: 1rem;
+}
+
+.user-badge {
+display: flex;
+align-items: center;
+gap: 0.5rem;
+font-size: 0.8rem;
+color: var(–text-muted);
+font-family: ‘Space Mono’, monospace;
+}
+
+.user-avatar {
+width: 32px; height: 32px;
+border-radius: 50%;
+background: var(–gold-dim);
+border: 1px solid var(–gold-dim);
+display: flex; align-items: center; justify-content: center;
+font-size: 0.75rem;
+color: var(–gold);
+font-weight: 700;
+}
+
+.admin-badge {
+background: rgba(201,168,76,0.15);
+border: 1px solid var(–gold-dim);
+color: var(–gold);
+font-size: 0.65rem;
+padding: 0.2rem 0.5rem;
+border-radius: 2px;
+letter-spacing: 0.1em;
+font-family: ‘Space Mono’, monospace;
+}
+
+/* –– UPLOAD PANEL –– */
+.upload-panel {
+display: none;
+background: var(–surface);
+border-bottom: 1px solid var(–border);
+padding: 2rem;
+animation: slideDown 0.3s ease;
+}
+
+.upload-panel.open { display: block; }
+
+@keyframes slideDown {
+from { opacity: 0; transform: translateY(-10px); }
+to { opacity: 1; transform: translateY(0); }
+}
+
+.upload-panel-inner {
+max-width: 800px;
+margin: 0 auto;
+display: grid;
+grid-template-columns: 1fr 1fr;
+gap: 2rem;
+align-items: start;
+}
+
+.upload-zone {
+border: 2px dashed var(–border-light);
+border-radius: var(–radius-lg);
+padding: 2.5rem;
+text-align: center;
+cursor: pointer;
+transition: all 0.2s;
+position: relative;
+}
+
+.upload-zone:hover, .upload-zone.dragover {
+border-color: var(–gold-dim);
+background: rgba(201,168,76,0.03);
+}
+
+.upload-zone input { display: none; }
+
+.upload-icon {
+font-size: 2.5rem;
+margin-bottom: 1rem;
+opacity: 0.4;
+}
+
+.upload-zone p {
+color: var(–text-muted);
+font-size: 0.85rem;
+line-height: 1.6;
+}
+
+.upload-zone small {
+color: var(–text-dim);
+font-size: 0.7rem;
+font-family: ‘Space Mono’, monospace;
+}
+
+.upload-meta { display: flex; flex-direction: column; gap: 1rem; }
+
+.upload-preview-grid {
+display: grid;
+grid-template-columns: repeat(3, 1fr);
+gap: 0.5rem;
+margin-top: 0.5rem;
+}
+
+.preview-thumb {
+aspect-ratio: 1;
+object-fit: cover;
+border-radius: var(–radius);
+border: 1px solid var(–border);
+opacity: 0;
+animation: fadeIn 0.3s ease forwards;
+}
+
+@keyframes fadeIn { to { opacity: 1; } }
+
+/* –– GALLERY GRID –– */
+.gallery-main {
+flex: 1;
+padding: 2.5rem 2rem;
+max-width: 1400px;
+margin: 0 auto;
+width: 100%;
+}
+
+.gallery-header {
+display: flex;
+align-items: baseline;
+justify-content: space-between;
+margin-bottom: 2rem;
+}
+
+.gallery-title {
+font-family: ‘Playfair Display’, serif;
+font-size: 1.6rem;
+color: var(–text);
+}
+
+.gallery-count {
+font-family: ‘Space Mono’, monospace;
+font-size: 0.75rem;
+color: var(–text-dim);
+letter-spacing: 0.1em;
+}
+
+.gallery-grid {
+columns: 4 250px;
+column-gap: 1rem;
+gap: 1rem;
+}
+
+.gallery-item {
+break-inside: avoid;
+margin-bottom: 1rem;
+position: relative;
+border-radius: var(–radius-lg);
+overflow: hidden;
+cursor: pointer;
+group: ‘’;
+animation: fadeIn 0.4s ease;
+}
+
+.gallery-item img {
+width: 100%;
+display: block;
+transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+border-radius: var(–radius-lg);
+}
+
+.gallery-item:hover img { transform: scale(1.03); }
+
+.gallery-item-overlay {
+position: absolute;
+inset: 0;
+background: linear-gradient(to top, rgba(0,0,0,0.7) 0%, transparent 50%);
+opacity: 0;
+transition: opacity 0.3s;
+border-radius: var(–radius-lg);
+display: flex;
+flex-direction: column;
+justify-content: flex-end;
+padding: 1rem;
+}
+
+.gallery-item:hover .gallery-item-overlay { opacity: 1; }
+
+.gallery-item-title {
+font-size: 0.85rem;
+color: #fff;
+font-weight: 400;
+text-shadow: 0 1px 4px rgba(0,0,0,0.5);
+}
+
+.gallery-item-date {
+font-family: ‘Space Mono’, monospace;
+font-size: 0.65rem;
+color: rgba(255,255,255,0.6);
+margin-top: 0.2rem;
+}
+
+.gallery-item-delete {
+position: absolute;
+top: 0.6rem; right: 0.6rem;
+background: rgba(0,0,0,0.6);
+border: 1px solid rgba(201,76,76,0.4);
+color: #e87a7a;
+width: 28px; height: 28px;
+border-radius: 50%;
+display: flex; align-items: center; justify-content: center;
+cursor: pointer;
+font-size: 0.7rem;
+opacity: 0;
+transition: opacity 0.2s;
+z-index: 10;
+backdrop-filter: blur(4px);
+}
+
+.gallery-item:hover .gallery-item-delete { opacity: 1; }
+
+.gallery-empty {
+text-align: center;
+padding: 6rem 2rem;
+color: var(–text-dim);
+}
+
+.gallery-empty .empty-icon {
+font-size: 3rem;
+margin-bottom: 1rem;
+opacity: 0.3;
+}
+
+.gallery-empty p {
+font-size: 0.9rem;
+color: var(–text-muted);
+}
+
+/* –– LIGHTBOX –– */
+.lightbox {
+display: none;
+position: fixed;
+inset: 0;
+z-index: 1000;
+background: rgba(0,0,0,0.95);
+backdrop-filter: blur(8px);
+align-items: center;
+justify-content: center;
+padding: 2rem;
+animation: fadeIn 0.2s ease;
+}
+
+.lightbox.open { display: flex; }
+
+.lightbox-content {
+position: relative;
+max-width: 90vw;
+max-height: 90vh;
+display: flex;
+flex-direction: column;
+align-items: center;
+}
+
+.lightbox-img {
+max-width: 100%;
+max-height: 80vh;
+object-fit: contain;
+border-radius: var(–radius);
+box-shadow: 0 40px 80px rgba(0,0,0,0.6);
+}
+
+.lightbox-info {
+margin-top: 1rem;
+text-align: center;
+}
+
+.lightbox-title {
+font-family: ‘Playfair Display’, serif;
+font-size: 1.1rem;
+color: var(–text);
+}
+
+.lightbox-date {
+font-family: ‘Space Mono’, monospace;
+font-size: 0.7rem;
+color: var(–text-muted);
+margin-top: 0.3rem;
+}
+
+.lightbox-close {
+position: fixed;
+top: 1.5rem; right: 1.5rem;
+background: rgba(255,255,255,0.1);
+border: 1px solid rgba(255,255,255,0.15);
+color: #fff;
+width: 40px; height: 40px;
+border-radius: 50%;
+display: flex; align-items: center; justify-content: center;
+cursor: pointer;
+font-size: 1.2rem;
+transition: background 0.2s;
+backdrop-filter: blur(4px);
+}
+
+.lightbox-close:hover { background: rgba(255,255,255,0.2); }
+
+.lightbox-nav {
+position: fixed;
+top: 50%;
+transform: translateY(-50%);
+background: rgba(255,255,255,0.08);
+border: 1px solid rgba(255,255,255,0.12);
+color: #fff;
+width: 48px; height: 48px;
+border-radius: 50%;
+display: flex; align-items: center; justify-content: center;
+cursor: pointer;
+font-size: 1.2rem;
+transition: background 0.2s;
+backdrop-filter: blur(4px);
+}
+
+.lightbox-nav:hover { background: rgba(255,255,255,0.15); }
+.lightbox-prev { left: 1rem; }
+.lightbox-next { right: 1rem; }
+
+/* –– PROGRESS –– */
+.progress-bar {
+height: 2px;
+background: var(–border);
+border-radius: 1px;
+overflow: hidden;
+margin-top: 0.5rem;
+display: none;
+}
+
+.progress-bar.active { display: block; }
+
+.progress-fill {
+height: 100%;
+background: linear-gradient(90deg, var(–gold-dim), var(–gold));
+width: 0%;
+transition: width 0.3s;
+border-radius: 1px;
+}
+
+/* –– TOAST –– */
+.toast-container {
+position: fixed;
+bottom: 2rem; right: 2rem;
+z-index: 9000;
+display: flex;
+flex-direction: column;
+gap: 0.5rem;
+}
+
+.toast {
+background: var(–surface);
+border: 1px solid var(–border);
+border-radius: var(–radius);
+padding: 0.75rem 1.25rem;
+font-family: ‘Space Mono’, monospace;
+font-size: 0.78rem;
+color: var(–text);
+animation: toastIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+max-width: 300px;
+}
+
+.toast.success { border-color: rgba(76,168,122,0.4); color: #7ae8b0; }
+.toast.error { border-color: rgba(201,76,76,0.4); color: #e87a7a; }
+
+@keyframes toastIn {
+from { opacity: 0; transform: translateX(20px); }
+to { opacity: 1; transform: translateX(0); }
+}
+
+/* –– MANAGE USERS MODAL –– */
+.modal {
+display: none;
+position: fixed;
+inset: 0;
+z-index: 500;
+background: rgba(0,0,0,0.8);
+backdrop-filter: blur(4px);
+align-items: center;
+justify-content: center;
+padding: 2rem;
+}
+
+.modal.open { display: flex; }
+
+.modal-card {
+background: var(–surface);
+border: 1px solid var(–border);
+border-radius: var(–radius-lg);
+padding: 2rem;
+width: 100%;
+max-width: 560px;
+max-height: 80vh;
+overflow-y: auto;
+position: relative;
+animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.modal-title {
+font-family: ‘Playfair Display’, serif;
+font-size: 1.2rem;
+color: var(–text);
+margin-bottom: 1.5rem;
+display: flex;
+align-items: center;
+justify-content: space-between;
+}
+
+.modal-close {
+background: none;
+border: none;
+color: var(–text-muted);
+cursor: pointer;
+font-size: 1.2rem;
+padding: 0.2rem;
+transition: color 0.2s;
+}
+
+.modal-close:hover { color: var(–text); }
+
+.user-list { display: flex; flex-direction: column; gap: 0.5rem; }
+
+.user-row {
+display: flex;
+align-items: center;
+justify-content: space-between;
+padding: 0.75rem 1rem;
+background: var(–surface2);
+border: 1px solid var(–border);
+border-radius: var(–radius);
+}
+
+.user-row-info {
+display: flex;
+align-items: center;
+gap: 0.75rem;
+}
+
+.user-row-phone {
+font-family: ‘Space Mono’, monospace;
+font-size: 0.85rem;
+color: var(–text);
+}
+
+.user-row-date {
+font-family: ‘Space Mono’, monospace;
+font-size: 0.7rem;
+color: var(–text-dim);
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+.upload-panel-inner { grid-template-columns: 1fr; }
+.gallery-grid { columns: 2 150px; }
+.header { padding: 0 1rem; }
+.gallery-main { padding: 1.5rem 1rem; }
+.auth-card { padding: 2rem 1.5rem; }
+.lightbox-nav { display: none; }
+}
+</style>
+
+</head>
+<body>
+
+<!-- AUTH PAGE -->
+
+<div id="auth-page" class="page active">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <h1>影廊</h1>
+      <p>Private Gallery</p>
+    </div>
+
+```
+<div class="auth-tabs">
+  <button class="auth-tab active" onclick="switchTab('login')">登 录</button>
+  <button class="auth-tab" onclick="switchTab('register')">注 册</button>
+</div>
+
+<div id="auth-alert"></div>
+
+<!-- LOGIN FORM -->
+<div id="login-form">
+  <div class="form-group">
+    <label class="form-label">手机号码</label>
+    <input type="tel" class="form-input" id="login-phone" placeholder="请输入手机号" maxlength="11">
+  </div>
+  <div class="form-group">
+    <label class="form-label">密 码</label>
+    <input type="password" class="form-input" id="login-pwd" placeholder="请输入密码">
+  </div>
+  <button class="btn btn-primary" onclick="doLogin()">进 入 影 廊</button>
+</div>
+
+<!-- REGISTER FORM -->
+<div id="register-form" style="display:none">
+  <div class="form-group">
+    <label class="form-label">手机号码</label>
+    <input type="tel" class="form-input" id="reg-phone" placeholder="请输入11位手机号" maxlength="11">
+  </div>
+  <div class="form-group">
+    <label class="form-label">设置密码</label>
+    <input type="password" class="form-input" id="reg-pwd" placeholder="至少6位密码">
+  </div>
+  <div class="form-group">
+    <label class="form-label">确认密码</label>
+    <input type="password" class="form-input" id="reg-pwd2" placeholder="再次输入密码">
+  </div>
+  <button class="btn btn-primary" onclick="doRegister()">注 册 账 号</button>
+</div>
+```
+
+  </div>
+</div>
+
+<!-- GALLERY PAGE -->
+
+<div id="gallery-page" class="page">
+
+  <!-- HEADER -->
+
+  <header class="header">
+    <div class="header-logo">
+      影廊 <span>Gallery</span>
+    </div>
+    <div class="header-right">
+      <div class="user-badge">
+        <div class="user-avatar" id="user-avatar-letter">U</div>
+        <span id="header-phone"></span>
+        <span class="admin-badge" id="admin-badge" style="display:none">ADMIN</span>
+      </div>
+      <button class="btn btn-ghost" id="upload-toggle-btn" style="display:none" onclick="toggleUpload()">＋ 上传</button>
+      <button class="btn btn-ghost" id="manage-users-btn" style="display:none" onclick="openManageUsers()">👥 用户</button>
+      <button class="btn btn-ghost" onclick="doLogout()">退出</button>
+    </div>
+  </header>
+
+  <!-- UPLOAD PANEL (admin only) -->
+
+  <div class="upload-panel" id="upload-panel">
+    <div class="upload-panel-inner">
+      <div>
+        <div class="upload-zone" id="upload-zone" onclick="document.getElementById('file-input').click()" ondragover="onDragOver(event)" ondragleave="onDragLeave(event)" ondrop="onDrop(event)">
+          <input type="file" id="file-input" accept="image/*" multiple onchange="handleFiles(this.files)">
+          <div class="upload-icon">🖼</div>
+          <p>点击或拖拽图片到此处上传</p>
+          <small>支持 JPG · PNG · GIF · WEBP</small>
+        </div>
+        <div class="progress-bar" id="progress-bar">
+          <div class="progress-fill" id="progress-fill"></div>
+        </div>
+      </div>
+      <div class="upload-meta">
+        <div class="form-group">
+          <label class="form-label">图片标题（可选）</label>
+          <input type="text" class="form-input" id="upload-title" placeholder="为图片添加标题...">
+        </div>
+        <div id="upload-preview" class="upload-preview-grid"></div>
+        <button class="btn btn-primary" onclick="confirmUpload()" id="confirm-upload-btn" style="display:none">确认上传</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GALLERY MAIN -->
+
+  <main class="gallery-main">
+    <div class="gallery-header">
+      <div class="gallery-title">全部图片</div>
+      <div class="gallery-count" id="gallery-count">0 张</div>
+    </div>
+    <div class="gallery-grid" id="gallery-grid"></div>
+    <div class="gallery-empty" id="gallery-empty" style="display:none">
+      <div class="empty-icon">🌿</div>
+      <p>暂无图片，管理员尚未上传内容</p>
+    </div>
+  </main>
+
+</div>
+
+<!-- LIGHTBOX -->
+
+<div class="lightbox" id="lightbox" onclick="closeLightboxOutside(event)">
+  <button class="lightbox-close" onclick="closeLightbox()">✕</button>
+  <button class="lightbox-nav lightbox-prev" onclick="navLightbox(-1)">‹</button>
+  <button class="lightbox-nav lightbox-next" onclick="navLightbox(1)">›</button>
+  <div class="lightbox-content">
+    <img class="lightbox-img" id="lightbox-img" src="" alt="">
+    <div class="lightbox-info">
+      <div class="lightbox-title" id="lightbox-title"></div>
+      <div class="lightbox-date" id="lightbox-date"></div>
+    </div>
+  </div>
+</div>
+
+<!-- MANAGE USERS MODAL -->
+
+<div class="modal" id="users-modal" onclick="closeModalOutside(event)">
+  <div class="modal-card">
+    <div class="modal-title">
+      用户管理
+      <button class="modal-close" onclick="closeManageUsers()">✕</button>
+    </div>
+    <div class="user-list" id="user-list"></div>
+  </div>
+</div>
+
+<!-- TOAST CONTAINER -->
+
+<div class="toast-container" id="toast-container"></div>
+
+<script>
+// ============================================================
+//  DATA LAYER — localStorage
+// ============================================================
+
+const ADMIN_PHONE = '13800000000';
+const ADMIN_PWD   = 'admin123';
+
+function getUsers() {
+  return JSON.parse(localStorage.getItem('gallery_users') || '[]');
+}
+
+function saveUsers(users) {
+  localStorage.setItem('gallery_users', JSON.stringify(users));
+}
+
+function getImages() {
+  return JSON.parse(localStorage.getItem('gallery_images') || '[]');
+}
+
+function saveImages(imgs) {
+  localStorage.setItem('gallery_images', JSON.stringify(imgs));
+}
+
+function getSession() {
+  return JSON.parse(sessionStorage.getItem('gallery_session') || 'null');
+}
+
+function setSession(data) {
+  sessionStorage.setItem('gallery_session', JSON.stringify(data));
+}
+
+function clearSession() {
+  sessionStorage.removeItem('gallery_session');
+}
+
+// Init admin account if not exists
+(function initAdmin() {
+  let users = getUsers();
+  if (!users.find(u => u.phone === ADMIN_PHONE)) {
+    users.push({ phone: ADMIN_PHONE, pwd: ADMIN_PWD, isAdmin: true, createdAt: new Date().toLocaleDateString('zh-CN') });
+    saveUsers(users);
+  }
+})();
+
+// ============================================================
+//  AUTH
+// ============================================================
+
+let currentTab = 'login';
+
+function switchTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.auth-tab').forEach((t, i) => {
+    t.classList.toggle('active', (i === 0 && tab === 'login') || (i === 1 && tab === 'register'));
+  });
+  document.getElementById('login-form').style.display = tab === 'login' ? '' : 'none';
+  document.getElementById('register-form').style.display = tab === 'register' ? '' : 'none';
+  clearAlert();
+}
+
+function showAlert(msg, type = 'error') {
+  const el = document.getElementById('auth-alert');
+  el.innerHTML = `<div class="alert alert-${type}">${msg}</div>`;
+}
+
+function clearAlert() {
+  document.getElementById('auth-alert').innerHTML = '';
+}
+
+function validatePhone(p) { return /^1[3-9]\d{9}$/.test(p); }
+
+function doLogin() {
+  const phone = document.getElementById('login-phone').value.trim();
+  const pwd   = document.getElementById('login-pwd').value;
+
+  if (!validatePhone(phone)) { showAlert('请输入正确的手机号码'); return; }
+  if (!pwd) { showAlert('请输入密码'); return; }
+
+  const users = getUsers();
+  const user = users.find(u => u.phone === phone && u.pwd === pwd);
+
+  if (!user) { showAlert('手机号或密码错误'); return; }
+
+  setSession({ phone: user.phone, isAdmin: !!user.isAdmin });
+  enterGallery(user);
+}
+
+function doRegister() {
+  const phone = document.getElementById('reg-phone').value.trim();
+  const pwd   = document.getElementById('reg-pwd').value;
+  const pwd2  = document.getElementById('reg-pwd2').value;
+
+  if (!validatePhone(phone)) { showAlert('请输入正确的11位手机号码'); return; }
+  if (pwd.length < 6) { showAlert('密码至少需要6位'); return; }
+  if (pwd !== pwd2) { showAlert('两次密码输入不一致'); return; }
+
+  const users = getUsers();
+  if (users.find(u => u.phone === phone)) { showAlert('该手机号已注册'); return; }
+
+  users.push({ phone, pwd, isAdmin: false, createdAt: new Date().toLocaleDateString('zh-CN') });
+  saveUsers(users);
+  showAlert('注册成功，请登录', 'success');
+  setTimeout(() => switchTab('login'), 1000);
+  document.getElementById('login-phone').value = phone;
+}
+
+function doLogout() {
+  clearSession();
+  location.reload();
+}
+
+// ============================================================
+//  GALLERY
+// ============================================================
+
+function enterGallery(user) {
+  document.getElementById('auth-page').classList.remove('active');
+  document.getElementById('gallery-page').classList.add('active');
+
+  const phone = user.phone;
+  document.getElementById('header-phone').textContent = phone.replace(/(\d{3})\d{4}(\d{4})/, '$1****$2');
+  document.getElementById('user-avatar-letter').textContent = phone.slice(-2);
+
+  if (user.isAdmin) {
+    document.getElementById('admin-badge').style.display = '';
+    document.getElementById('upload-toggle-btn').style.display = '';
+    document.getElementById('manage-users-btn').style.display = '';
+  }
+
+  renderGallery();
+}
+
+function renderGallery() {
+  const imgs = getImages();
+  const grid = document.getElementById('gallery-grid');
+  const empty = document.getElementById('gallery-empty');
+  const count = document.getElementById('gallery-count');
+  const session = getSession();
+
+  count.textContent = imgs.length + ' 张';
+
+  if (imgs.length === 0) {
+    grid.innerHTML = '';
+    empty.style.display = '';
+    return;
+  }
+
+  empty.style.display = 'none';
+  grid.innerHTML = '';
+
+  imgs.forEach((img, idx) => {
+    const item = document.createElement('div');
+    item.className = 'gallery-item';
+    item.innerHTML = `
+      <img src="${img.data}" alt="${img.title || ''}" loading="lazy">
+      <div class="gallery-item-overlay">
+        <div class="gallery-item-title">${img.title || '无标题'}</div>
+        <div class="gallery-item-date">${img.date}</div>
+      </div>
+      ${session && session.isAdmin ? `<button class="gallery-item-delete" onclick="deleteImage(${idx}, event)" title="删除">✕</button>` : ''}
+    `;
+    item.addEventListener('click', () => openLightbox(idx));
+    grid.appendChild(item);
+  });
+}
+
+function deleteImage(idx, e) {
+  e.stopPropagation();
+  const imgs = getImages();
+  imgs.splice(idx, 1);
+  saveImages(imgs);
+  renderGallery();
+  toast('图片已删除');
+}
+
+// ============================================================
+//  UPLOAD
+// ============================================================
+
+let pendingFiles = [];
+
+function toggleUpload() {
+  const panel = document.getElementById('upload-panel');
+  panel.classList.toggle('open');
+  if (!panel.classList.contains('open')) { resetUpload(); }
+}
+
+function onDragOver(e) {
+  e.preventDefault();
+  document.getElementById('upload-zone').classList.add('dragover');
+}
+
+function onDragLeave() {
+  document.getElementById('upload-zone').classList.remove('dragover');
+}
+
+function onDrop(e) {
+  e.preventDefault();
+  document.getElementById('upload-zone').classList.remove('dragover');
+  handleFiles(e.dataTransfer.files);
+}
+
+function handleFiles(files) {
+  pendingFiles = Array.from(files).filter(f => f.type.startsWith('image/'));
+  if (pendingFiles.length === 0) { toast('请选择图片文件', 'error'); return; }
+
+  const preview = document.getElementById('upload-preview');
+  preview.innerHTML = '';
+
+  pendingFiles.forEach(file => {
+    const reader = new FileReader();
+    reader.onload = e => {
+      const img = document.createElement('img');
+      img.className = 'preview-thumb';
+      img.src = e.target.result;
+      preview.appendChild(img);
+    };
+    reader.readAsDataURL(file);
+  });
+
+  document.getElementById('confirm-upload-btn').style.display = '';
+}
+
+function confirmUpload() {
+  if (pendingFiles.length === 0) return;
+
+  const title = document.getElementById('upload-title').value.trim();
+  const bar = document.getElementById('progress-bar');
+  const fill = document.getElementById('progress-fill');
+  bar.classList.add('active');
+
+  let done = 0;
+  const imgs = getImages();
+
+  pendingFiles.forEach((file, i) => {
+    const reader = new FileReader();
+    reader.onload = e => {
+      imgs.push({
+        data: e.target.result,
+        title: title || file.name.replace(/\.[^.]+$/, ''),
+        date: new Date().toLocaleDateString('zh-CN'),
+        size: file.size
+      });
+      done++;
+      fill.style.width = (done / pendingFiles.length * 100) + '%';
+
+      if (done === pendingFiles.length) {
+        saveImages(imgs);
+        setTimeout(() => {
+          bar.classList.remove('active');
+          fill.style.width = '0%';
+          toggleUpload();
+          renderGallery();
+          toast(`成功上传 ${done} 张图片`, 'success');
+        }, 400);
+      }
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function resetUpload() {
+  pendingFiles = [];
+  document.getElementById('upload-preview').innerHTML = '';
+  document.getElementById('upload-title').value = '';
+  document.getElementById('confirm-upload-btn').style.display = 'none';
+  document.getElementById('file-input').value = '';
+}
+
+// ============================================================
+//  LIGHTBOX
+// ============================================================
+
+let lightboxIdx = 0;
+
+function openLightbox(idx) {
+  lightboxIdx = idx;
+  updateLightbox();
+  document.getElementById('lightbox').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function updateLightbox() {
+  const imgs = getImages();
+  const img = imgs[lightboxIdx];
+  document.getElementById('lightbox-img').src = img.data;
+  document.getElementById('lightbox-title').textContent = img.title || '无标题';
+  document.getElementById('lightbox-date').textContent = img.date;
+}
+
+function closeLightbox() {
+  document.getElementById('lightbox').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+function closeLightboxOutside(e) {
+  if (e.target === document.getElementById('lightbox')) closeLightbox();
+}
+
+function navLightbox(dir) {
+  const imgs = getImages();
+  lightboxIdx = (lightboxIdx + dir + imgs.length) % imgs.length;
+  updateLightbox();
+}
+
+document.addEventListener('keydown', e => {
+  if (!document.getElementById('lightbox').classList.contains('open')) return;
+  if (e.key === 'Escape') closeLightbox();
+  if (e.key === 'ArrowLeft') navLightbox(-1);
+  if (e.key === 'ArrowRight') navLightbox(1);
+});
+
+// ============================================================
+//  MANAGE USERS (admin)
+// ============================================================
+
+function openManageUsers() {
+  const users = getUsers().filter(u => !u.isAdmin);
+  const list = document.getElementById('user-list');
+
+  if (users.length === 0) {
+    list.innerHTML = '<p style="color:var(--text-muted);font-size:0.85rem;text-align:center;padding:2rem">暂无注册用户</p>';
+  } else {
+    list.innerHTML = users.map((u, i) => `
+      <div class="user-row">
+        <div class="user-row-info">
+          <div class="user-avatar">${u.phone.slice(-2)}</div>
+          <div>
+            <div class="user-row-phone">${u.phone.replace(/(\d{3})\d{4}(\d{4})/, '$1****$2')}</div>
+            <div class="user-row-date">注册于 ${u.createdAt}</div>
+          </div>
+        </div>
+        <button class="btn btn-danger" style="font-size:0.7rem;padding:0.4rem 0.8rem" onclick="deleteUser('${u.phone}')">删除</button>
+      </div>
+    `).join('');
+  }
+
+  document.getElementById('users-modal').classList.add('open');
+}
+
+function closeManageUsers() {
+  document.getElementById('users-modal').classList.remove('open');
+}
+
+function closeModalOutside(e) {
+  if (e.target === document.getElementById('users-modal')) closeManageUsers();
+}
+
+function deleteUser(phone) {
+  let users = getUsers();
+  users = users.filter(u => u.phone !== phone);
+  saveUsers(users);
+  openManageUsers();
+  toast('用户已删除');
+}
+
+// ============================================================
+//  TOAST
+// ============================================================
+
+function toast(msg, type = 'success') {
+  const container = document.getElementById('toast-container');
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.textContent = msg;
+  container.appendChild(el);
+  setTimeout(() => el.remove(), 3000);
+}
+
+// ============================================================
+//  INIT
+// ============================================================
+
+(function init() {
+  const session = getSession();
+  if (session) {
+    const users = getUsers();
+    const user = users.find(u => u.phone === session.phone);
+    if (user) {
+      document.getElementById('auth-page').classList.remove('active');
+      enterGallery(user);
+      return;
+    }
+  }
+  // Show login
+  document.getElementById('auth-page').classList.add('active');
+})();
+</script>
+
+</body>
+</html>
